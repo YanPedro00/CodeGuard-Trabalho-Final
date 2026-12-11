@@ -1,0 +1,7 @@
+{
+  "env": { "node": true, "es2021": true, "browser": true },
+  "parserOptions": { "ecmaVersion": 2021, "sourceType": "script" },
+  "plugins": ["security"],
+  "extends": ["plugin:security/recommended-legacy"],
+  "rules": {}
+}

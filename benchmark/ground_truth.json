@@ -1,0 +1,270 @@
+{
+  "_readme": "Gabarito construído manualmente lendo cada arquivo-fonte. 'expected': regras que o CodeGuard DEVE encontrar (recall). 'known_gaps': vulnerabilidades reais presentes no arquivo que o CodeGuard atualmente NÃO tem regra para detectar (não é bug, é limite de escopo documentado). 'expected_false_positives': regras que VÃO disparar por um motivo conhecido e não relacionado a bug (texto de documentação, uso de algoritmo exigido por protocolo, etc). 'safe_line_ranges': para arquivos que misturam código bom e ruim, linhas (1-indexed, inclusive) onde NENHUM achado da regra indicada deveria cair.",
+  "files": [
+    {
+      "path": "bandit-examples/hardcoded-passwords.py",
+      "expected": ["SEC-002"],
+      "note": "Dezenas de micro-casos de senha hardcoded; checagem é apenas de presença (recall), não de contagem exata."
+    },
+    {
+      "path": "bandit-examples/sql_statements.py",
+      "expected": ["SEC-003"],
+      "safe_line_ranges": {"SEC-003": [[35, 39]]},
+      "note": "Linhas 35-39 são consultas parametrizadas corretas (seção '# good')."
+    },
+    {
+      "path": "bandit-examples/sql_multiline_statements.py",
+      "expected": ["SEC-003"],
+      "safe_line_ranges": {"SEC-003": [[101, 107]]},
+      "known_gaps": ["SQLi onde a query é montada em uma variável de múltiplas linhas e só depois passada para .execute() em outra linha — o CodeGuard só olha a linha da chamada .execute(), não rastreia a variável."]
+    },
+    {
+      "path": "bandit-examples/django_sql_injection_extra.py",
+      "expected": [],
+      "known_gaps": ["Injeção via Django ORM .extra() não é coberta — SEC-003 só reconhece chamadas .execute()/.query()."]
+    },
+    {
+      "path": "bandit-examples/django_sql_injection_raw.py",
+      "expected": [],
+      "known_gaps": ["Injeção via Django ORM RawSQL() não é coberta — mesmo motivo do .extra()."]
+    },
+    {
+      "path": "bandit-examples/os_system.py",
+      "expected": ["SEC-004"]
+    },
+    {
+      "path": "bandit-examples/subprocess_shell.py",
+      "expected": ["SEC-004"],
+      "known_gaps": ["subprocess.check_call/check_output/getoutput/getstatusoutput com shell=True não são cobertos (regex só reconhece call|run|Popen).", "Alias de import (from subprocess import Popen as pop; pop(..., shell=True)) não é coberto."]
+    },
+    {
+      "path": "bandit-examples/os-popen.py",
+      "expected": ["SEC-004"],
+      "known_gaps": ["os.popen2/3/4 e aliases de import (from os import popen; popen(...)) não são cobertos."]
+    },
+    {
+      "path": "bandit-examples/eval.py",
+      "expected": ["SEC-005"],
+      "expected_false_positives": ["SEC-005"],
+      "note": "Arquivo também define um MÉTODO chamado eval() (def eval(self): / self.eval()) para testar falso positivo — o CodeGuard não distingue uma definição/chamada de método homônimo de uma chamada ao builtin eval(), então marca ambos."
+    },
+    {
+      "path": "bandit-examples/exec.py",
+      "expected": ["SEC-005"]
+    },
+    {
+      "path": "bandit-examples/jinja2_templating.py",
+      "expected": [],
+      "known_gaps": ["Environment(autoescape=False) não é coberto — SEC-006 só olha o filtro |safe e render_template_string, não a configuração do Environment."]
+    },
+    {
+      "path": "bandit-examples/mark_safe_insecure.py",
+      "expected": [],
+      "known_gaps": ["django.utils.safestring.mark_safe() não é coberto pelo SEC-006 (só cobre |safe do Jinja2, dangerouslySetInnerHTML e innerHTML)."]
+    },
+    {
+      "path": "bandit-examples/mark_safe_secure.py",
+      "expected": []
+    },
+    {
+      "path": "bandit-examples/crypto-md5.py",
+      "expected": ["SEC-008"],
+      "known_gaps": ["Crypto.Hash.MD5/pycryptodome, cryptography.hazmat hashes.MD5()/SHA1(), e o módulo crypt não são cobertos — SEC-008 só reconhece hashlib.md5(/hashlib.sha1( literal."]
+    },
+    {
+      "path": "bandit-examples/hashlib_new_insecure_functions.py",
+      "expected": [],
+      "known_gaps": ["hashlib.new('md5')/hashlib.new('sha1') não é coberto — SEC-008 só reconhece a forma hashlib.md5(/hashlib.sha1(, não hashlib.new(nome)."]
+    },
+    {
+      "path": "bandit-examples/pickle_deserialize.py",
+      "expected": ["SEC-009"],
+      "known_gaps": ["pickle.Unpickler(f).load() não é coberto (regex só casa pickle.load(/pickle.loads()."]
+    },
+    {
+      "path": "bandit-examples/yaml_load.py",
+      "expected": ["SEC-009"],
+      "safe_line_ranges": {"SEC-009": [[12, 12], [15, 15], [25, 28]]},
+      "note": "yaml.load(ystr) (linha 9) e yaml.load(\"{}\", Loader=yaml.Loader) (linha 22) são vulneráveis de verdade e DEVEM ser marcados; apenas as linhas com CSafeLoader/SafeLoader (12, 15, 25-28) são seguras."
+    },
+    {
+      "path": "bandit-examples/flask_debug.py",
+      "expected": ["SEC-007", "SEC-011"],
+      "safe_line_ranges": {"SEC-011": [[13, 14]]},
+      "note": "A rota '/' não tem decorator de autenticação (SEC-007, correto). Linhas 'app.run()' e 'app.run(debug=False)' e as chamadas soltas 'run(debug=True)' não relacionadas ao Flask não devem disparar SEC-011."
+    },
+    {
+      "path": "bandit-examples/okay.py",
+      "expected": [],
+      "note": "Arquivo de controle: apenas um print(), usado para medir falso positivo puro."
+    },
+    {
+      "path": "bandit-examples/requests-ssl-verify-disabled.py",
+      "expected": [],
+      "known_gaps": ["verify=False em requests/httpx não é coberto por nenhuma regra atual do CodeGuard (nenhuma regra de TLS/SSL implementada)."]
+    },
+    {
+      "path": "bandit-examples/no_host_key_verification.py",
+      "expected": [],
+      "known_gaps": ["paramiko AutoAddPolicy/WarningPolicy (SSH host key verification desabilitada) não é coberto por nenhuma regra atual."]
+    },
+    {
+      "path": "nodegoat/routes/allocations.js",
+      "expected": [],
+      "known_gaps": ["IDOR (userId lido da URL em vez da sessão) é um problema de controle de acesso que não aparece como rota Express neste arquivo (registro de rota fica em outro arquivo), então SEC-007 não se aplica aqui; o padrão de vulnerabilidade em si (uso de parâmetro de URL como identificador) está fora do escopo de qualquer regra atual."]
+    },
+    {
+      "path": "nodegoat/routes/memos.js",
+      "expected": []
+    },
+    {
+      "path": "nodegoat/routes/profile.js",
+      "expected": [],
+      "known_gaps": ["ReDoS (regex com quantificador aninhado) não é coberto por nenhuma regra atual."]
+    },
+    {
+      "path": "nodegoat/routes/contributions.js",
+      "expected": ["SEC-005"],
+      "note": "eval(req.body.preTax) etc. — SSJS injection real, documentada pelo próprio NodeGoat."
+    },
+    {
+      "path": "nodegoat/routes/session.js",
+      "expected": [],
+      "note": "Lida bastante com a palavra 'password', mas sempre via variável, nunca atribuindo um literal — bom teste de precisão negativo."
+    },
+    {
+      "path": "nodegoat/data/user-dao.js",
+      "expected": [],
+      "known_gaps": ["Senha armazenada e comparada em texto puro (sem hashing) — não é um literal hardcoded, é uma falha arquitetural de autenticação que nenhuma regra atual detecta."]
+    },
+    {
+      "path": "nodegoat/data/memos-dao.js",
+      "expected": []
+    },
+    {
+      "path": "nodegoat/data/profile-dao.js",
+      "expected": []
+    },
+    {
+      "path": "nodegoat/config/env/all.js",
+      "expected": ["SEC-001"],
+      "note": "cookieSecret e cryptoKey hardcoded — na versão ORIGINAL do SEC-001 (antes da correção feita após este benchmark) esses dois NÃO eram detectados porque os nomes das variáveis não continham literalmente 'api_key'/'secret_key'/'access_token'/'auth_token'. Expectativa já reflete a regra corrigida."
+    },
+    {
+      "path": "nodegoat/config/env/development.js",
+      "expected": ["SEC-001", "SEC-006"],
+      "note": "zapApiKey é uma API key hardcoded de verdade (credencial de automação do OWASP ZAP). O trecho <script>document.write(...)</script> embutido no array environmentalScripts também é um document.write genuíno — achado correto, mesmo não sendo o tipo de XSS mais crítico deste arquivo de config de dev."
+    },
+    {
+      "path": "nodegoat/config/config.js",
+      "expected": []
+    },
+    {
+      "path": "pygoat/labs/command_injection_lab.py",
+      "expected": ["SEC-001", "SEC-005", "SEC-007", "SEC-011"],
+      "known_gaps": ["subprocess.Popen(\n    command, shell=True, ...\n) está quebrado em múltiplas linhas pelo formatador — o scanner é linha a linha e a linha com 'subprocess.Popen(' não contém 'shell=True', que só aparece na linha seguinte. Chamadas de função quebradas em várias linhas (comum com Black/Prettier) são uma limitação arquitetural conhecida do CodeGuard."]
+    },
+    {
+      "path": "pygoat/labs/sql_injection_lab.py",
+      "expected": ["SEC-001", "SEC-003", "SEC-007", "SEC-011"],
+      "expected_false_positives": ["SEC-002"],
+      "note": "SEC-003 só é detectado depois da correção que passou a reconhecer f-strings com palavras-chave SQL mesmo quando a variável só é passada para .execute() em outra linha (ver BENCHMARK.md). SEC-002 dispara na mesma linha porque a própria query SQL contém o literal \"password='{password}'\" — tecnicamente bate com o regex de 'senha hardcoded', mas é na verdade o mesmo SQL Injection sendo contado sob o rótulo errado, não uma senha fixa de verdade."
+    },
+    {
+      "path": "pygoat/labs/xss_lab.py",
+      "expected": ["SEC-007"],
+      "note": "A vulnerabilidade de XSS real está nos templates (|safe no Jinja2), não neste arquivo .py."
+    },
+    {
+      "path": "pygoat/labs/insec_des_lab.py",
+      "expected": ["SEC-007", "SEC-009"]
+    },
+    {
+      "path": "pygoat/labs/crypto_failure_lab.py",
+      "expected": ["SEC-001", "SEC-007", "SEC-008"]
+    },
+    {
+      "path": "pygoat/labs/broken_auth_lab.py",
+      "expected": ["SEC-001", "SEC-002", "SEC-007", "SEC-008", "SEC-011"],
+      "note": "SEC-002 só é detectado depois da correção que passou a aceitar chave entre aspas no estilo dict/JSON ('password': 'admin123'); antes só reconhecia password = '...' sem aspas na chave."
+    },
+    {
+      "path": "pygoat/labs/template_injection_lab.py",
+      "expected": ["SEC-007", "SEC-011"],
+      "known_gaps": ["SSTI via geração dinâmica de arquivo de template (conteúdo do usuário vira código Jinja2 que é escrito em disco e renderizado depois) não é detectável por regex — exigiria análise de fluxo de dados entre funções, fora do escopo do CodeGuard."]
+    },
+    {
+      "path": "pygoat/labs_templates/xss_lab/lab1.html",
+      "expected": ["SEC-006"]
+    },
+    {
+      "path": "pygoat/labs_templates/xss_lab/lab2.html",
+      "expected": ["SEC-006"]
+    },
+    {
+      "path": "pygoat/labs_templates/xss_lab/lab3.html",
+      "expected": [],
+      "known_gaps": ["Vulnerabilidade real está em um filtro de sanitização incompleto (regex que só remove \\w), não em desativar o autoescape do Jinja2 — fora do escopo de qualquer regra atual."]
+    },
+    {
+      "path": "pygoat/labs_templates/xss_lab/secure-fix.html",
+      "expected": []
+    },
+    {
+      "path": "pygoat/labs_templates/command_injection_lab/secure-fix.html",
+      "expected": [],
+      "expected_false_positives": ["SEC-004", "SEC-005"],
+      "note": "Página de explicação do fix contém, como TEXTO dentro de <pre>, os trechos 'os.system(\"id\")' e 'eval()' citados como exemplo do ataque — o CodeGuard não distingue código real de texto de documentação."
+    },
+    {
+      "path": "pygoat/labs_templates/insec_des_lab/secure-fix.html",
+      "expected": [],
+      "expected_false_positives": ["SEC-005", "SEC-009"],
+      "note": "Mesma situação: 'pickle.loads()' e 'eval()' citados como texto explicativo, não como código executável."
+    },
+    {
+      "path": "pygoat/labs_templates/crypto_failure_lab/secure-fix.html",
+      "expected": []
+    },
+    {
+      "path": "pygoat/labs_templates/broken_auth_lab/secure-fix.html",
+      "expected": []
+    },
+    {
+      "path": "pygoat/labs_templates/sql_injection_lab/secure-fix.html",
+      "expected": []
+    },
+    {
+      "path": "pygoat/labs_templates/template_injection_lab/secure-fix.html",
+      "expected": []
+    },
+    {
+      "path": "clean-baseline/requests/auth.py",
+      "expected": [],
+      "expected_false_positives": ["SEC-008"],
+      "note": "hashlib.md5()/hashlib.sha1() são usados para implementar HTTP Digest Auth (RFC 7616), uma exigência do próprio protocolo, não hashing de senha — a própria lib marca usedforsecurity=False. O CodeGuard não distingue o contexto de uso."
+    },
+    {
+      "path": "clean-baseline/requests/models.py",
+      "expected": []
+    },
+    {
+      "path": "clean-baseline/requests/sessions.py",
+      "expected": []
+    },
+    {
+      "path": "clean-baseline/express/application.js",
+      "expected": []
+    },
+    {
+      "path": "clean-baseline/express/request.js",
+      "expected": []
+    },
+    {
+      "path": "clean-baseline/express/response.js",
+      "expected": [],
+      "expected_false_positives": ["SEC-007"],
+      "note": "Falso positivo dentro de um bloco de comentário JSDoc (/** ... */) que mostra 'app.get(\"/user/:uid/photos/:file\", function(req, res){' como EXEMPLO de uso na documentação. O CodeGuard não remove comentários antes de aplicar as regras, então texto de exemplo dentro de comentários pode ser confundido com código real."
+    }
+  ]
+}

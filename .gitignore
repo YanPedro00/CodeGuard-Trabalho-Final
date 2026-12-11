@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+.DS_Store
+benchmark/results.json
+benchmark/competitors/eslint-project/node_modules/
+benchmark/competitors/eslint-project/package-lock.json

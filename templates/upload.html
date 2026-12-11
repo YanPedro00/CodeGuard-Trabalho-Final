@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}CodeGuard — Enviar código{% endblock %}
+{% block content %}
+<h1>Analisar código</h1>
+<p>Escolha uma das três formas de enviar código para análise de padrões inseguros.</p>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('scan') }}" enctype="multipart/form-data" class="scan-form">
+  <fieldset>
+    <legend>1. Colar um trecho de código</legend>
+    <label for="language">Linguagem</label>
+    <select name="language" id="language">
+      <option value="python">Python</option>
+      <option value="javascript">JavaScript</option>
+      <option value="typescript">TypeScript</option>
+    </select>
+    <label for="code">Código</label>
+    <textarea name="code" id="code" rows="10" placeholder="Cole seu código aqui..."></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Enviar um único arquivo</legend>
+    <input type="file" name="single_file">
+  </fieldset>
+
+  <fieldset>
+    <legend>3. Enviar um pequeno projeto (.zip)</legend>
+    <input type="file" name="zip_file" accept=".zip">
+  </fieldset>
+
+  <button type="submit">Analisar</button>
+</form>
+{% endblock %}

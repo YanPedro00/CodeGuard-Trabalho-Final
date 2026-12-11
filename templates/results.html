@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}CodeGuard — Resultados{% endblock %}
+{% block content %}
+<h1>Resultados da análise</h1>
+<p><a href="{{ url_for('index') }}">&larr; Nova análise</a></p>
+
+<section class="summary">
+  <p>{{ result.files_scanned }} arquivo(s) analisado(s), {{ result.findings|length }} achado(s).</p>
+  <ul class="severity-summary">
+    {% for severity, count in result.counts_by_severity.items() %}
+      {% if count > 0 %}
+      <li class="badge badge-{{ severity }}">{{ severity }}: {{ count }}</li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</section>
+
+{% if not result.findings %}
+<p class="empty-state">Nenhum padrão inseguro conhecido foi encontrado nos arquivos enviados.</p>
+{% else %}
+{% for file_path, findings in result.findings_by_file.items() %}
+<section class="file-group">
+  <h2>{{ file_path }}</h2>
+  {% for finding in findings %}
+  <details class="finding finding-{{ finding.severity.value }}">
+    <summary>
+      <span class="badge badge-{{ finding.severity.value }}">{{ finding.severity.label }}</span>
+      <strong>{{ finding.title }}</strong>
+      <span class="line-ref">linha {{ finding.line_number }}</span>
+    </summary>
+    <p class="category">{{ finding.category }} &middot; regra {{ finding.rule_id }}</p>
+    <pre class="snippet">{{ finding.line_content }}</pre>
+    <p class="description"><strong>Problema:</strong> {{ finding.description }}</p>
+    <p class="recommendation"><strong>Recomendação:</strong> {{ finding.recommendation }}</p>
+  </details>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}
